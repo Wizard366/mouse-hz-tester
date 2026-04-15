@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mouse Polling Rate (Hz) Tester</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+        .container {
+            text-align: center;
+            background: #1e293b;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+            width: 80%;
+            max-width: 600px;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        #hz-display {
+            font-size: 8rem;
+            font-weight: bold;
+            color: #38bdf8;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+            transition: color 0.2s, text-shadow 0.2s;
+            margin: 1rem 0;
+            font-variant-numeric: tabular-nums;
+        }
+        p {
+            font-size: 1.2rem;
+            color: #94a3b8;
+        }
+        #peak-display {
+            font-weight: bold;
+            color: #fbbf24;
+        }
+        #instruction {
+            margin-top: 2rem;
+            font-size: 1rem;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mouse Polling Rate Tester</h1>
+        <div id="hz-display">0</div>
+        <p>Peak: <span id="peak-display">0</span> Hz | Mueve el ratón en círculos</p>
+    </div>
+
+    <script>
+        const hzDisplay = document.getElementById('hz-display');
+        const peakDisplay = document.getElementById('peak-display');
+        
+        let timestamps = [];
+        let peakHz = 0;
+
+        // Usar pointermove y getCoalescedEvents para medir el hardware real y no los Hz del monitor
+        document.addEventListener('pointermove', (e) => {
+            if (typeof e.getCoalescedEvents === 'function') {
+                const coalesced = e.getCoalescedEvents();
+                // Añadir un registro por cada evento de hardware real
+                for (let i = 0; i < coalesced.length; i++) {
+                    timestamps.push(performance.now());
+                }
+            } else {
+                timestamps.push(performance.now());
+            }
+        });
+
+        // Bucle de renderizado para calcular y actualizar con fluidez
+        function updateDisplay() {
+            const now = performance.now();
+            
+            // Conservar solo los eventos del último segundo (1000ms)
+            // Esto nos da directamente los eventos por segundo (Hz)
+            timestamps = timestamps.filter(t => now - t <= 1000);
+            
+            const hz = timestamps.length;
+            hzDisplay.textContent = hz;
+
+            // Actualizar el pico más alto registrado
+            if (hz > peakHz) {
+                peakHz = hz;
+                peakDisplay.textContent = peakHz;
+                
+                // Efecto visual al alcanzar un nuevo récord (verde)
+                if (hz > 100) {
+                    hzDisplay.style.color = '#4ade80';
+                    hzDisplay.style.textShadow = '0 0 30px rgba(74, 222, 128, 0.6)';
+                    setTimeout(() => {
+                        hzDisplay.style.color = '#38bdf8';
+                        hzDisplay.style.textShadow = '0 0 20px rgba(56, 189, 248, 0.5)';
+                    }, 400);
+                }
+            }
+
+            requestAnimationFrame(updateDisplay);
+        }
+
+        // Iniciar bucle
+        requestAnimationFrame(updateDisplay);
+    </script>
+</body>
+</html>
